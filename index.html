@@ -2,10 +2,13 @@
 <html lang="en">
 <head>
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KSF4FC7P"></script>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-7F2SGLRRW5"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
+    gtag('config', 'G-7F2SGLRRW5');
   </script>  <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Zuno Player | Released Today. Streaming Today.</title>
@@ -489,9 +492,21 @@
 
     function applyDownloadInfo(info) {
       const fileName = info.downloadName || ZUNO.downloadName || 'Zuno-player.apk';
-      document.querySelectorAll('[data-download]').forEach((a) => {
+            document.querySelectorAll('[data-download]').forEach((a) => {
         a.href = info.downloadUrl;
         a.setAttribute('download', fileName);
+        if (!a.dataset.gaBound) {
+          a.dataset.gaBound = '1';
+          a.addEventListener('click', () => {
+            if (typeof gtag === 'function') {
+              gtag('event', 'apk_download', {
+                event_category: 'Downloads',
+                event_label: fileName,
+                device_type: /Android/i.test(navigator.userAgent) ? 'Android' : 'Desktop/Other'
+              });
+            }
+          });
+        }
       });
       document.querySelectorAll('[data-size]').forEach((e) => (e.textContent = info.size));
       document.querySelectorAll('[data-min-android]').forEach((e) => (e.textContent = info.minAndroid));
