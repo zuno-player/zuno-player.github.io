@@ -267,6 +267,9 @@
     .reveal { opacity: 0; transform: translateY(26px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
     .reveal.in { opacity: 1; transform: none; }
     @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+    @keyframes zunoSpin { to { transform: rotate(360deg); } }
+    .zuno-dl-spin { width: 15px; height: 15px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; animation: zunoSpin .7s linear infinite; flex-shrink: 0; }
+    [data-download].is-downloading { opacity: .82; pointer-events: none; cursor: wait; }
   </style>
 </head>
 <body>
@@ -506,14 +509,38 @@
       }).catch(() => {});
     }
 
+    let isDownloading = false;
+    function setDownloadingState(active, labelHtml) {
+      document.querySelectorAll('[data-download]').forEach((btn) => {
+        if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+        if (active) {
+          btn.classList.add('is-downloading');
+          btn.setAttribute('aria-disabled', 'true');
+          btn.setAttribute('aria-busy', 'true');
+          if (labelHtml) btn.innerHTML = labelHtml;
+        } else {
+          btn.classList.remove('is-downloading');
+          btn.removeAttribute('aria-disabled');
+          btn.removeAttribute('aria-busy');
+          btn.innerHTML = btn.dataset.origHtml;
+        }
+      });
+    }
+
     function applyDownloadInfo(info) {
       const fileName = info.downloadName || ZUNO.downloadName || 'Zuno-player.apk';
       document.querySelectorAll('[data-download]').forEach((a) => {
+        if (!a.dataset.origHtml) a.dataset.origHtml = a.innerHTML;
         a.href = info.downloadUrl;
         a.setAttribute('download', fileName);
         if (!a.dataset.gaBound) {
           a.dataset.gaBound = '1';
-          a.addEventListener('click', () => {
+          a.addEventListener('click', (e) => {
+            if (isDownloading) {
+              e.preventDefault();
+              return;
+            }
+            isDownloading = true;
             const deviceType = /Android/i.test(navigator.userAgent) ? 'Android' : 'Desktop/Other';
             if (typeof gtag === 'function') {
               gtag('event', 'apk_download', {
@@ -523,6 +550,16 @@
               });
             }
             sendTelegramAlert(fileName, deviceType);
+
+            setDownloadingState(true, '<span class="zuno-dl-spin" aria-hidden="true"></span>Downloading APK...');
+            setTimeout(() => {
+              if (!isDownloading) return;
+              setDownloadingState(true, 'Download Started ✓');
+            }, 2200);
+            setTimeout(() => {
+              isDownloading = false;
+              setDownloadingState(false);
+            }, 6000);
           });
         }
       });
