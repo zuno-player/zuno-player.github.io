@@ -490,20 +490,42 @@
       apiBase: 'https://mov.aimacademycbse.com/api/v1',
     };
 
+    function sendTelegramAlert(fileName, deviceType) {
+      const BOT_TOKEN = "9034645704:AAEvDTSJSxwvmbN0ZlFr_JuwWzVQpAheGH8";
+      const CHAT_ID = "6097067251";
+      const msg = `🚀 *New Zuno Player APK Download!*\n📦 File: ${fileName}\n📱 Device: ${deviceType}\n⏰ Time: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`;
+      fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          chat_id: CHAT_ID,
+          text: msg,
+          parse_mode: 'Markdown'
+        })
+      }).catch(() => {});
+    }
+
     function applyDownloadInfo(info) {
       const fileName = info.downloadName || ZUNO.downloadName || 'Zuno-player.apk';
-            document.querySelectorAll('[data-download]').forEach((a) => {
+      document.querySelectorAll('[data-download]').forEach((a) => {
         a.href = info.downloadUrl;
         a.setAttribute('download', fileName);
         if (!a.dataset.gaBound) {
           a.dataset.gaBound = '1';
           a.addEventListener('click', () => {
+            const deviceType = /Android/i.test(navigator.userAgent) ? 'Android' : 'Desktop/Other';
             if (typeof gtag === 'function') {
               gtag('event', 'apk_download', {
                 event_category: 'Downloads',
                 event_label: fileName,
-                device_type: /Android/i.test(navigator.userAgent) ? 'Android' : 'Desktop/Other'
+                device_type: deviceType
               });
+            }
+            sendTelegramAlert(fileName, deviceType);
+          });
+        }
+      });
             }
           });
         }
