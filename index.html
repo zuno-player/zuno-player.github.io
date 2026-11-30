@@ -270,6 +270,13 @@
     @keyframes zunoSpin { to { transform: rotate(360deg); } }
     .zuno-dl-spin { width: 15px; height: 15px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; animation: zunoSpin .7s linear infinite; flex-shrink: 0; }
     [data-download].is-downloading { opacity: .82; pointer-events: none; cursor: wait; }
+    .zuno-chrome-bar { display: none; position: fixed; left: 14px; right: 14px; bottom: 14px; z-index: 9999; background: rgba(19, 19, 24, .96); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .14); border-radius: 14px; padding: 12px 14px; box-shadow: 0 14px 40px rgba(0,0,0,.6); align-items: center; justify-content: space-between; gap: 10px; }
+    .zuno-chrome-bar.show { display: flex; }
+    .zuno-chrome-bar .zcb-text { font-size: 12.5px; line-height: 1.35; color: #e4e4e7; }
+    .zuno-chrome-bar .zcb-text strong { color: #fff; display: block; font-size: 13px; }
+    .zuno-chrome-bar .zcb-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .zuno-chrome-bar .zcb-btn { background: #e50914; color: #fff; font-weight: 700; font-size: 12.5px; padding: 8px 13px; border-radius: 9px; text-decoration: none; white-space: nowrap; }
+    .zuno-chrome-bar .zcb-close { background: transparent; border: 0; color: #a1a1aa; font-size: 18px; line-height: 1; padding: 4px 6px; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -608,6 +615,48 @@
       ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: .08 })
       : null;
     document.querySelectorAll('.reveal').forEach((el) => (io ? io.observe(el) : el.classList.add('in')));
+  </script>
+  <div id="zuno-chrome-bar" class="zuno-chrome-bar" role="region" aria-label="Open in Chrome">
+    <div class="zcb-text">
+      <strong>Open in Chrome</strong>
+      For smooth APK download, tap Open in Chrome (or &#8942; &rarr; Open in Chrome).
+    </div>
+    <div class="zcb-actions">
+      <a id="zuno-chrome-btn" class="zcb-btn" href="#">Open in Chrome</a>
+      <button id="zuno-chrome-close" class="zcb-close" type="button" aria-label="Dismiss">&times;</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const ua = navigator.userAgent || '';
+      const isAndroid = /Android/i.test(ua);
+      const isInApp = isAndroid && (
+        /;\s*wv\)/i.test(ua) ||
+        /YouTube|FBAN|FBAV|Instagram|Line\/|MicroMessenger|Telegram/i.test(ua) ||
+        (document.referrer || '').indexOf('youtube.com') !== -1 ||
+        (document.referrer || '').indexOf('android-app://com.google.android.youtube') !== -1
+      );
+      if (!isInApp) return;
+
+      const hostPath = location.host + location.pathname + location.search;
+      const fallback = encodeURIComponent(location.href);
+      const intentUrl = `intent://${hostPath}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
+
+      const bar = document.getElementById('zuno-chrome-bar');
+      const btn = document.getElementById('zuno-chrome-btn');
+      const closeBtn = document.getElementById('zuno-chrome-close');
+      if (btn) btn.href = intentUrl;
+      if (bar) bar.classList.add('show');
+      if (closeBtn) closeBtn.addEventListener('click', () => bar.classList.remove('show'));
+
+      try {
+        if (!sessionStorage.getItem('zuno_chrome_tried')) {
+          sessionStorage.setItem('zuno_chrome_tried', '1');
+          setTimeout(() => { location.href = intentUrl; }, 120);
+        }
+      } catch (_) {}
+    })();
   </script>
 </body>
 </html>
